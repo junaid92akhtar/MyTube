@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import styles from "./Sidebar.module.css";
 
 const primary = [
@@ -13,9 +12,8 @@ const library = [
 ];
 
 export default function Sidebar({ collapsed, mobileOpen, onClose }) {
-  const pathname = usePathname();
   const renderLinks = (items) => items.map(([label, href, icon]) => (
-    <Link key={label} href={href} className={`${styles.link} ${pathname === href.split("?")[0] ? styles.active : ""}`} onClick={onClose}>
+    <Link key={label} href={href} className={styles.link} onClick={onClose}>
       <span className={styles.icon}>{icon}</span><span className={styles.label}>{label}</span>
     </Link>
   ));

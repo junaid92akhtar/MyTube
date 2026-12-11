@@ -19,6 +19,7 @@ function formatDuration(duration) {
 export default function VideoCard({ video, list = false }) {
   if (!video?.id) return null;
   const date = video.publishedAt ? new Date(video.publishedAt).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : null;
+  const channelHref = `/channel?id=${encodeURIComponent(video.channelId || "")}`;
   return (
     <article className={`${styles.card} ${list ? styles.list : ""}`}>
       <Link href={`/watch?v=${encodeURIComponent(video.id)}`} className={styles.thumbnailLink} aria-label={`Watch ${video.title}`}>
@@ -30,11 +31,11 @@ export default function VideoCard({ video, list = false }) {
       </Link>
       <div className={styles.info}>
         {video.channelId && !list && (
-          <Link href={`/channel/${video.channelId}`} className={styles.avatar} aria-label={video.channelTitle}>{video.channelTitle?.[0] || "M"}</Link>
+          <Link href={channelHref} className={styles.avatar} aria-label={video.channelTitle}>{video.channelTitle?.[0] || "M"}</Link>
         )}
         <div className={styles.text}>
           <Link href={`/watch?v=${encodeURIComponent(video.id)}`}><h3 title={video.title}>{video.title}</h3></Link>
-          {video.channelId ? <Link href={`/channel/${video.channelId}`} className={styles.channel}>{video.channelTitle}</Link> : <span className={styles.channel}>{video.channelTitle}</span>}
+          {video.channelId ? <Link href={channelHref} className={styles.channel}>{video.channelTitle}</Link> : <span className={styles.channel}>{video.channelTitle}</span>}
           <p>{compactNumber(video.viewCount) && `${compactNumber(video.viewCount)} views`} {video.viewCount && date ? "• " : ""}{date}</p>
         </div>
       </div>

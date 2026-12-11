@@ -1,24 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import VideoGrid from "@/components/VideoGrid";
 import LoadingSkeleton from "@/components/LoadingSkeleton";
+import { getChannel } from "@/lib/youtube-browser";
 import styles from "./page.module.css";
 
-export default function ChannelPage() {
-  const { id } = useParams();
+function ChannelContent() {
+  const params = useSearchParams();
+  const id = params.get("id") || "";
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [tab, setTab] = useState("videos");
 
   useEffect(() => {
-    if (!id) return;
-    fetch(`/api/youtube/channels?id=${encodeURIComponent(id)}`).then(async (response) => {
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Unable to load channel");
-      setData(result);
-    }).catch((err) => setError(err.message));
+    if (!id) { setError("Channel ID is missing."); return; }
+    getChannel(id).then(setData).catch((err) => setError(err.message));
   }, [id]);
 
   if (error) return <div className={styles.error}>{error}</div>;
@@ -37,4 +35,8 @@ export default function ChannelPage() {
     </nav>
     {tab === "videos" ? videos.items.length ? <VideoGrid videos={videos.items} /> : <p>No videos available.</p> : <div className={styles.about}><h2>About</h2><p>{channel.description || "No channel description is available."}</p></div>}
   </section>;
+}
+
+export default function ChannelPage() {
+  return <Suspense fallback={<LoadingSkeleton />}><ChannelContent /></Suspense>;
 }

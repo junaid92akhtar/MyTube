@@ -5,6 +5,7 @@ import CategoryBar from "@/components/CategoryBar";
 import VideoGrid from "@/components/VideoGrid";
 import LoadingSkeleton from "@/components/LoadingSkeleton";
 import Footer from "@/components/Footer";
+import { getPopular } from "@/lib/youtube-browser";
 
 export default function Home() {
   const [category, setCategory] = useState("0");
@@ -19,12 +20,7 @@ export default function Home() {
       reset ? setLoading(true) : setLoadingMore(true);
       setError("");
       try {
-        const params = new URLSearchParams({ category });
-        if (token) params.set("pageToken", token);
-        const response = await fetch(`/api/youtube/popular?${params}`);
-        const data = await response.json();
-        if (!response.ok)
-          throw new Error(data.error || "Unable to load popular videos");
+        const data = await getPopular(category, token);
         setVideos((current) =>
           reset ? data.items : [...current, ...data.items]
         );
@@ -76,8 +72,7 @@ export default function Home() {
           <strong>Unable to load videos</strong>
           <p>{error}</p>
           <p>
-            Configure YOUTUBE_API_KEY in <code>.env.local</code>, then restart the
-            server.
+            For GitHub Pages, set the <code>NEXT_PUBLIC_YOUTUBE_API_KEY</code> build secret and redeploy.
           </p>
         </div>
       ) : videos.length ? (

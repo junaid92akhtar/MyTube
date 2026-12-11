@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import VideoGrid from "@/components/VideoGrid";
 import LoadingSkeleton from "@/components/LoadingSkeleton";
 import { readStorage, writeStorage, toggleInList, STORAGE_KEYS } from "@/lib/storage";
+import { getVideos, searchYouTube } from "@/lib/youtube-browser";
 import styles from "./page.module.css";
 
-export default function WatchPage() {
+function WatchContent() {
   const params = useSearchParams();
   const id = params.get("v")?.replace(/[^a-zA-Z0-9_-]/g, "") || "";
   const [video, setVideo] = useState(null);
@@ -24,15 +25,12 @@ export default function WatchPage() {
     setLiked(readStorage(STORAGE_KEYS.liked, []).includes(id));
     const history = readStorage(STORAGE_KEYS.history, []);
     writeStorage(STORAGE_KEYS.history, [id, ...history.filter((value) => value !== id)].slice(0, 100));
-
     (async () => {
       try {
-        const detailResponse = await fetch(`/api/youtube/videos?ids=${encodeURIComponent(id)}`);
-        const detail = await detailResponse.json();
-        if (!detailResponse.ok) throw new Error(detail.error);
-        setVideo(detail.items?.[0]);
-        const searchResponse = await fetch(`/api/youtube/search?q=${encodeURIComponent(detail.items?.[0]?.title || "music")}&type=video&maxResults=12`);
-        const search = await searchResponse.json();
+        const videos = await getVideos([id]);
+        const detail = videos[0];
+        setVideo(detail);
+        const search = await searchYouTube({ q: detail?.title || "music", type: "video", maxResults: 12 });
         setRelated(search.items?.filter((item) => item.id !== id) || []);
       } catch (err) { setError(err.message); }
     })();
@@ -48,10 +46,7 @@ export default function WatchPage() {
     }
   }, [id]);
 
-  function copyLink() {
-    navigator.clipboard?.writeText(`${window.location.origin}/watch?v=${id}`);
-  }
-
+  function copyLink() { navigator.clipboard?.writeText(window.location.href); }
   if (!id) return <div className={styles.error}>Missing video ID.</div>;
 
   return (
@@ -61,7 +56,7 @@ export default function WatchPage() {
         {video ? <>
           <h1 className={styles.title}>{video.title}</h1>
           <div className={styles.actions}>
-            <Link href={`/channel/${video.channelId}`} className={styles.channel}><span>{video.channelTitle?.[0]}</span><div><strong>{video.channelTitle}</strong></div></Link>
+            <Link href={`/channel?id=${encodeURIComponent(video.channelId || "")}`} className={styles.channel}><span>{video.channelTitle?.[0]}</span><div><strong>{video.channelTitle}</strong></div></Link>
             <div className={styles.buttons}>
               <button onClick={() => setLiked(toggleInList(STORAGE_KEYS.liked, id))}>{liked ? "♥" : "♡"} Like</button>
               <button onClick={() => setWatchLater(toggleInList(STORAGE_KEYS.watchLater, id))}>{watchLater ? "✓" : "+"} Watch later</button>
@@ -78,4 +73,8 @@ export default function WatchPage() {
       <aside className={styles.related}><h2>Related videos</h2>{related.length ? <VideoGrid videos={related} /> : <p className={styles.noRelated}>No related videos available.</p>}</aside>
     </div>
   );
+}
+
+export default function WatchPage() {
+  return <Suspense fallback={<LoadingSkeleton />}><WatchContent /></Suspense>;
 }

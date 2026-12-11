@@ -12,8 +12,6 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const dynamic = "force-dynamic";
-
 export const metadata = {
   title: { default: "MyTube", template: "%s · MyTube" },
   description: "Discover and watch YouTube videos through MyTube.",

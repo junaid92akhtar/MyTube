@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import VideoCard from "@/components/VideoCard";
 import { readStorage, writeStorage, STORAGE_KEYS } from "@/lib/storage";
+import { getVideos } from "@/lib/youtube-browser";
 import styles from "./page.module.css";
 
-export default function LibraryPage() {
+function LibraryContent() {
   const params = useSearchParams();
   const tabParam = params.get("tab") || "watch-later";
   const [tab, setTab] = useState(tabParam);
@@ -20,7 +21,7 @@ export default function LibraryPage() {
     const ids = readStorage(key, []);
     setPlaylists(readStorage(STORAGE_KEYS.playlists, []));
     if (!ids.length) { setVideos([]); return; }
-    fetch(`/api/youtube/videos?ids=${ids.join(",")}`).then((r) => r.json()).then((data) => setVideos(data.items || []));
+    getVideos(ids).then(setVideos).catch(() => setVideos([]));
   }, [tab]);
 
   function createPlaylist() {
@@ -39,4 +40,8 @@ export default function LibraryPage() {
     </nav>
     {tab === "playlists" ? <><button className={styles.create} onClick={createPlaylist}>+ Create playlist</button><div className={styles.playlists}>{playlists.length ? playlists.map((playlist) => <div className={styles.playlist} key={playlist.id}><strong>{playlist.name}</strong><span>{playlist.videos.length} videos · Local MyTube playlist</span></div>) : <p className={styles.empty}>No custom playlists yet.</p>}</div></> : videos.length ? <div className={styles.list}>{videos.map((video) => <VideoCard key={video.id} video={video} list />)}</div> : <div className={styles.empty}>No videos in this local list.</div>}
   </section>;
+}
+
+export default function LibraryPage() {
+  return <Suspense fallback={<p>Loading library…</p>}><LibraryContent /></Suspense>;
 }

@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import VideoGrid from "@/components/VideoGrid";
 import LoadingSkeleton from "@/components/LoadingSkeleton";
+import { searchYouTube } from "@/lib/youtube-browser";
 import styles from "./page.module.css";
 
-export default function SearchPage() {
+function SearchContent() {
   const searchParams = useSearchParams();
   const q = searchParams.get("q") || "";
   const [type, setType] = useState("video");
@@ -22,12 +23,8 @@ export default function SearchPage() {
   async function run(nextToken = "") {
     if (!q) return;
     setLoading(true); setError("");
-    const params = new URLSearchParams({ q, type, date, duration, order, live, maxResults: "24" });
-    if (nextToken) params.set("pageToken", nextToken);
     try {
-      const response = await fetch(`/api/youtube/search?${params}`);
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Search failed");
+      const data = await searchYouTube({ q, type, date, duration, order, live, maxResults: 24, pageToken: nextToken });
       setItems(nextToken ? [...items, ...data.items] : data.items);
       setToken(data.nextPageToken || "");
     } catch (err) { setError(err.message); }
@@ -45,9 +42,13 @@ export default function SearchPage() {
         <select aria-label="Sort order" value={order} onChange={(e) => setOrder(e.target.value)}><option value="relevance">Relevance</option><option value="date">Upload date</option><option value="viewCount">View count</option><option value="rating">Rating</option></select>
       </div>
       {loading && !items.length ? <LoadingSkeleton /> : error ? <div className={styles.message}>{error}</div> : items.length ? (
-        type === "video" ? <VideoGrid videos={items} /> : <div className={styles.results}>{items.map((item) => <a className={styles.result} href={item.kind?.includes("channel") ? `/channel/${item.id}` : `/watch?v=${item.id}`} key={`${item.kind}-${item.id}`}><img src={item.thumbnail} alt="" /><div><h3>{item.title}</h3><p>{item.channelTitle}</p><p>{item.description}</p></div></a>)}</div>
+        type === "video" ? <VideoGrid videos={items} /> : <div className={styles.results}>{items.map((item) => <a className={styles.result} href={item.kind?.includes("channel") ? `/MyTube/channel/?id=${encodeURIComponent(item.id)}` : `/MyTube/watch/?v=${encodeURIComponent(item.id)}`} key={`${item.kind}-${item.id}`}><img src={item.thumbnail} alt="" /><div><h3>{item.title}</h3><p>{item.channelTitle}</p><p>{item.description}</p></div></a>)}</div>
       ) : <div className={styles.message}>No search results found.</div>}
       {token && !loading && <button className={styles.more} onClick={() => run(token)}>Load more</button>}
     </section>
   );
+}
+
+export default function SearchPage() {
+  return <Suspense fallback={<LoadingSkeleton />}><SearchContent /></Suspense>;
 }
