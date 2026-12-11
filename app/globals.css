@@ -1,0 +1,27 @@
+:root {
+  --background: #0f0f0f;
+  --surface: #181818;
+  --surface-2: #272727;
+  --border: #303030;
+  --text: #f1f1f1;
+  --muted: #aaa;
+  --accent: #ff0033;
+}
+
+* { box-sizing: border-box; }
+html, body { max-width: 100vw; min-height: 100%; overflow-x: hidden; }
+html { color-scheme: dark; }
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration: none; }
+button, input { font: inherit; }
+button { color: inherit; }
+::selection { background: #ff0033; color: #fff; }
+::-webkit-scrollbar { width: 10px; height: 8px; }
+::-webkit-scrollbar-track { background: #0f0f0f; }
+::-webkit-scrollbar-thumb { background: #3a3a3a; border-radius: 8px; }

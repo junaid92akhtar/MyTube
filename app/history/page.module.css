@@ -1,0 +1,1 @@
+.header{display:flex;justify-content:space-between;align-items:center}.header h1{margin:0}.header button{border:0;background:transparent;color:#8ab4f8;cursor:pointer}.list{display:flex;flex-direction:column;gap:16px;margin-top:20px}.empty{margin-top:20px;padding:32px;text-align:center;border:1px solid #303030;border-radius:12px;color:#aaa}
